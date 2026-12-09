@@ -216,3 +216,51 @@ footer {
         position: static;
     }
 }
+
+
+/* formulario */
+
+.finalizacao {
+    grid-column: 1 / -1;
+}
+
+#form-pedido {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+#form-pedido label {
+    font-weight: bold;
+}
+
+#form-pedido input[type="text"],
+#form-pedido input[type="tel"] {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 15px;
+}
+
+.opcao {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: normal !important;
+}
+
+.campo-endereco {
+    display: none;
+}
+
+.erro {
+    color: #bd2525;
+    font-weight: bold;
+}
+
+.finalizacao button {
+    margin-top: 10px;
+    padding: 15px;
+    font-size: 16px;
+}
