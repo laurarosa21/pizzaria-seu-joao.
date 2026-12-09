@@ -4,10 +4,39 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pizzaria do Seu João</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <h1>Olá, Pizzaria do Seu João!</h1>
+    <header>
+        <h1>Pizzaria do Seu João</h1>
+        <p>As melhores pizzas da cidade!</p>
+    </header>
 
+    <main>
+        <section class="cardapio">
+            <h2>Nosso Cardápio</h2>
+            <div id="lista-sabores"></div>
+        </section>
+
+        <section class="carrinho">
+            <h2>Seu Carrinho</h2>
+
+            <div id="lista-carrinho">
+                <p>Seu carrinho está vazio.</p>
+            </div>
+
+            <div class="total">
+                <h3>Total:</h3>
+                <h3 id="valor-total">R$ 0,00</h3>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>© 2026 Pizzaria do Seu João</p>
+    </footer>
+
+    <script src="script.js"></script>
 </body>
 </html>
