@@ -45,7 +45,7 @@ router.get("/", async (req, res) => {
                 p.tipo,
                 p.status,
                 p.total_centavos,
-                p.created_at,
+                p.criado_em AS created_at,
                 ip.sabor_id,
                 s.nome AS sabor,
                 ip.tamanho,
@@ -54,7 +54,7 @@ router.get("/", async (req, res) => {
             INNER JOIN itens_pedido ip ON ip.pedido_id = p.id
             INNER JOIN sabores s ON s.id = ip.sabor_id
             WHERE p.status IN (${placeholders})
-            ORDER BY p.created_at ASC`,
+            ORDER BY p.criado_em ASC`,
             status
         );
 
@@ -94,7 +94,6 @@ router.get("/", async (req, res) => {
         });
     }
 });
-
 
 // PATCH /api/pedidos/:id/status
 // Atualiza o status de um pedido.
@@ -182,7 +181,6 @@ router.patch("/:id/status", async (req, res) => {
         }
     }
 });
-
 
 // POST /api/pedidos
 // Cadastra um novo pedido.
