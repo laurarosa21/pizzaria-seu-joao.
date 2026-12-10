@@ -21,7 +21,6 @@ function validarPrecos(precos) {
 }
 
 // GET /api/admin/sabores
-// Consulta todos os sabores e seus preços.
 router.get("/sabores", async (req, res) => {
     try {
         const [linhas] = await db.execute(`
@@ -39,20 +38,25 @@ router.get("/sabores", async (req, res) => {
         const sabores = [];
 
         for (const linha of linhas) {
-            let sabor = sabores.find(item => item.id === linha.id);
+            let sabor = sabores.find(
+                item => item.id === linha.id
+            );
 
             if (!sabor) {
                 sabor = {
                     id: linha.id,
                     nome: linha.nome,
-                    disponivel: Boolean(linha.disponivel),
+                    disponivel:
+                        linha.disponivel === true ||
+                        Number(linha.disponivel) === 1,
                     precos: {}
                 };
 
                 sabores.push(sabor);
             }
 
-            sabor.precos[linha.tamanho] = linha.valor_centavos;
+            sabor.precos[linha.tamanho] =
+                Number(linha.valor_centavos);
         }
 
         res.status(200).json(sabores);
@@ -66,9 +70,7 @@ router.get("/sabores", async (req, res) => {
     }
 });
 
-
 // POST /api/admin/sabores
-// Cadastra um novo sabor.
 router.post("/sabores", async (req, res) => {
     const { nome, precos } = req.body;
 
@@ -131,9 +133,7 @@ router.post("/sabores", async (req, res) => {
     }
 });
 
-
 // PATCH /api/admin/sabores/:id
-// Altera nome e/ou preços de um sabor.
 router.patch("/sabores/:id", async (req, res) => {
     const id = Number(req.params.id);
     const { nome, precos } = req.body;
@@ -144,10 +144,7 @@ router.patch("/sabores/:id", async (req, res) => {
         });
     }
 
-    if (
-        nome === undefined &&
-        precos === undefined
-    ) {
+    if (nome === undefined && precos === undefined) {
         return res.status(400).json({
             erro: "Informe o nome ou os preços para atualizar."
         });
@@ -231,9 +228,7 @@ router.patch("/sabores/:id", async (req, res) => {
     }
 });
 
-
 // PATCH /api/admin/sabores/:id/disponibilidade
-// Ativa ou desativa um sabor.
 router.patch("/sabores/:id/disponibilidade", async (req, res) => {
     const id = Number(req.params.id);
     const { disponivel } = req.body;
@@ -275,9 +270,7 @@ router.patch("/sabores/:id/disponibilidade", async (req, res) => {
     }
 });
 
-
 // PATCH /api/admin/configuracoes/entrega
-// Altera a taxa de entrega.
 router.patch("/configuracoes/entrega", async (req, res) => {
     const { taxaEntregaCentavos } = req.body;
 

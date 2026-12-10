@@ -1,30 +1,5 @@
 
-const sabores = [
-    {
-        id: 1,
-        nome: 'Calabresa',
-        disponivel: true,
-        precos: { P: 3000, M: 4000, G: 5000 }
-    },
-    {
-        id: 2,
-        nome: 'Mussarela',
-        disponivel: true,
-        precos: { P: 2500, M: 3500, G: 4500 }
-    },
-    {
-        id: 3,
-        nome: 'Portuguesa',
-        disponivel: true,
-        precos: { P: 3200, M: 4200, G: 5200 }
-    },
-    {
-        id: 4,
-        nome: 'Frango com catupiry',
-        disponivel: false,
-        precos: { P: 3200, M: 4200, G: 5200 }
-    }
-];
+let sabores = [];
 
 const TAXA_ENTREGA = 500;
 const NUMERO_PIZZARIA = "5585999999999";
@@ -32,26 +7,64 @@ const NUMERO_PIZZARIA = "5585999999999";
 let carrinho = [];
 
 function formatarMoeda(valor) {
-    return (valor / 100).toLocaleString('pt-BR', {
-        style: 'currency',
-        currency: 'BRL'
+    return (valor / 100).toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL"
     });
 }
 
-function mostrarCardapio() {
-    const lista = document.getElementById('lista-sabores');
+// Busca os sabores diretamente do banco de dados.
+async function carregarSabores() {
+    const lista = document.getElementById("lista-sabores");
 
-    lista.innerHTML = '';
+    try {
+        lista.textContent = "Carregando cardápio...";
+
+        const resposta = await fetch("/api/sabores");
+
+        if (!resposta.ok) {
+            throw new Error("Não foi possível carregar o cardápio.");
+        }
+
+        const dados = await resposta.json();
+
+        sabores = dados.map(sabor => ({
+            id: Number(sabor.id),
+            nome: sabor.nome,
+            disponivel:
+                sabor.disponivel === true ||
+                Number(sabor.disponivel) === 1,
+            precos: {
+                P: Number(sabor.precos.P),
+                M: Number(sabor.precos.M),
+                G: Number(sabor.precos.G)
+            }
+        }));
+
+        mostrarCardapio();
+
+    } catch (erro) {
+        console.error("Erro ao carregar sabores:", erro);
+
+        lista.textContent =
+            "Não foi possível carregar o cardápio. Atualize a página.";
+    }
+}
+
+function mostrarCardapio() {
+    const lista = document.getElementById("lista-sabores");
+
+    lista.innerHTML = "";
 
     sabores.forEach(sabor => {
-        const card = document.createElement('div');
-        card.className = 'pizza';
+        const card = document.createElement("div");
+        card.className = "pizza";
 
         card.innerHTML = `
             <h3>${sabor.nome}</h3>
 
             <p>
-                ${sabor.disponivel ? 'Disponível' : 'Esgotado'}
+                ${sabor.disponivel ? "Disponível" : "Esgotado"}
             </p>
 
             <label>Tamanho:</label>
@@ -77,9 +90,9 @@ function mostrarCardapio() {
 
             <button
                 id="botao-${sabor.id}"
-                ${!sabor.disponivel ? 'disabled' : ''}
+                ${!sabor.disponivel ? "disabled" : ""}
             >
-                ${sabor.disponivel ? 'Adicionar' : 'Indisponível'}
+                ${sabor.disponivel ? "Adicionar" : "Indisponível"}
             </button>
         `;
 
@@ -87,17 +100,21 @@ function mostrarCardapio() {
 
         const tamanho = card.querySelector(`#tamanho-${sabor.id}`);
 
-        tamanho.addEventListener('change', () => {
+        tamanho.addEventListener("change", () => {
             document.getElementById(`preco-${sabor.id}`).textContent =
                 formatarMoeda(sabor.precos[tamanho.value]);
         });
 
         const botao = card.querySelector(`#botao-${sabor.id}`);
 
-        botao.addEventListener('click', () => {
+        botao.addEventListener("click", () => {
             adicionarCarrinho(sabor.id);
         });
     });
+
+    if (sabores.length === 0) {
+        lista.textContent = "Nenhum sabor cadastrado.";
+    }
 }
 
 function adicionarCarrinho(id) {
@@ -114,18 +131,16 @@ function adicionarCarrinho(id) {
     );
 
     if (!Number.isInteger(quantidade) || quantidade < 1) {
-        alert('Digite uma quantidade válida.');
+        alert("Digite uma quantidade válida.");
         return;
     }
-
-    const preco = sabor.precos[tamanho];
 
     carrinho.push({
         id: sabor.id,
         nome: sabor.nome,
         tamanho: tamanho,
         quantidade: quantidade,
-        precoUnitario: preco
+        precoUnitario: sabor.precos[tamanho]
     });
 
     mostrarCarrinho();
@@ -143,7 +158,7 @@ function calcularTotal(itens, tipo) {
         total += item.precoUnitario * item.quantidade;
     });
 
-    if (tipo === 'entrega') {
+    if (tipo === "entrega") {
         total += TAXA_ENTREGA;
     }
 
@@ -151,14 +166,14 @@ function calcularTotal(itens, tipo) {
 }
 
 function mostrarCarrinho() {
-    const lista = document.getElementById('lista-carrinho');
+    const lista = document.getElementById("lista-carrinho");
 
-    lista.innerHTML = '';
+    lista.innerHTML = "";
 
     carrinho.forEach((item, indice) => {
-        const elemento = document.createElement('div');
+        const elemento = document.createElement("div");
 
-        elemento.className = 'item-carrinho';
+        elemento.className = "item-carrinho";
 
         elemento.innerHTML = `
             <p><strong>${item.nome}</strong></p>
@@ -176,9 +191,9 @@ function mostrarCarrinho() {
         lista.appendChild(elemento);
     });
 
-    const total = calcularTotal(carrinho, 'retirada');
+    const total = calcularTotal(carrinho, "retirada");
 
-    document.getElementById('valor-total').textContent =
+    document.getElementById("valor-total").textContent =
         formatarMoeda(total);
 }
 
@@ -187,19 +202,19 @@ function controlarEndereco() {
         'input[name="tipo"]:checked'
     ).value;
 
-    const campo = document.getElementById('campo-endereco');
+    const campo = document.getElementById("campo-endereco");
 
-    campo.style.display = tipo === 'entrega' ? 'block' : 'none';
+    campo.style.display = tipo === "entrega" ? "block" : "none";
 }
 
 document.querySelectorAll('input[name="tipo"]').forEach(opcao => {
-    opcao.addEventListener('change', controlarEndereco);
+    opcao.addEventListener("change", controlarEndereco);
 });
 
 function formatarTelefone(telefone) {
-    let numero = telefone.replace(/\D/g, '');
+    let numero = telefone.replace(/\D/g, "");
 
-    if (numero.startsWith('55')) {
+    if (numero.startsWith("55")) {
         numero = numero.substring(2);
     }
 
@@ -207,55 +222,52 @@ function formatarTelefone(telefone) {
         return null;
     }
 
-    return '55' + numero;
+    return "55" + numero;
 }
 
-// Finaliza o pedido, registra no banco e abre o WhatsApp.
-document.getElementById('form-pedido').addEventListener('submit', async function(event) {
+// Finaliza o pedido.
+document.getElementById("form-pedido").addEventListener("submit", async function(event) {
     event.preventDefault();
 
-    const mensagemErro = document.getElementById('mensagem-erro');
-    mensagemErro.textContent = '';
+    const mensagemErro = document.getElementById("mensagem-erro");
+    mensagemErro.textContent = "";
 
-    const nome = document.getElementById('nome').value.trim();
+    const nome = document.getElementById("nome").value.trim();
 
-    const telefoneDigitado = document.getElementById('telefone').value;
+    const telefoneDigitado = document.getElementById("telefone").value;
     const telefone = formatarTelefone(telefoneDigitado);
 
     const tipo = document.querySelector(
         'input[name="tipo"]:checked'
     ).value;
 
-    const endereco = document.getElementById('endereco').value.trim();
+    const endereco = document.getElementById("endereco").value.trim();
 
-    // Validações
-    if (nome === '') {
-        mensagemErro.textContent = 'Informe seu nome.';
+    if (nome === "") {
+        mensagemErro.textContent = "Informe seu nome.";
         return;
     }
 
     if (!telefone) {
         mensagemErro.textContent =
-            'Informe um telefone válido com DDD.';
+            "Informe um telefone válido com DDD.";
         return;
     }
 
     if (carrinho.length === 0) {
         mensagemErro.textContent =
-            'Adicione pelo menos uma pizza ao carrinho.';
+            "Adicione pelo menos uma pizza ao carrinho.";
         return;
     }
 
-    if (tipo === 'entrega' && endereco === '') {
+    if (tipo === "entrega" && endereco === "") {
         mensagemErro.textContent =
-            'Informe o endereço para a entrega.';
+            "Informe o endereço para a entrega.";
         return;
     }
 
-    // Abre uma aba previamente para evitar bloqueio do navegador.
-    const janelaWhatsApp = window.open('about:blank', '_blank');
+    const janelaWhatsApp = window.open("about:blank", "_blank");
 
-    // Prepara os itens no formato esperado pelo backend.
     const itensPedido = carrinho.map(item => ({
         saborId: item.id,
         tamanho: item.tamanho,
@@ -263,17 +275,16 @@ document.getElementById('form-pedido').addEventListener('submit', async function
     }));
 
     try {
-        // Envia o pedido para o backend salvar no TiDB.
-        const resposta = await fetch('/api/pedidos', {
-            method: 'POST',
+        const resposta = await fetch("/api/pedidos", {
+            method: "POST",
             headers: {
-                'Content-Type': 'application/json'
+                "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                nome: nome,
-                telefone: telefone,
-                tipo: tipo,
-                endereco: tipo === 'entrega' ? endereco : null,
+                nome,
+                telefone,
+                tipo,
+                endereco: tipo === "entrega" ? endereco : null,
                 itens: itensPedido
             })
         });
@@ -282,11 +293,10 @@ document.getElementById('form-pedido').addEventListener('submit', async function
 
         if (!resposta.ok) {
             throw new Error(
-                dados.erro || 'Não foi possível registrar o pedido.'
+                dados.erro || "Não foi possível registrar o pedido."
             );
         }
 
-        // Monta a mensagem usando os valores calculados pelo servidor.
         let mensagem = `Olá! Meu nome é ${nome}.\n`;
         mensagem += `Meu telefone: ${telefone}\n\n`;
         mensagem += `Pedido nº ${dados.pedidoId}\n`;
@@ -297,9 +307,9 @@ document.getElementById('form-pedido').addEventListener('submit', async function
                 `${item.quantidade}x ${item.nome} - tamanho ${item.tamanho}\n`;
         });
 
-        mensagem += `\nTipo: ${tipo === 'entrega' ? 'Entrega' : 'Retirada'}\n`;
+        mensagem += `\nTipo: ${tipo === "entrega" ? "Entrega" : "Retirada"}\n`;
 
-        if (tipo === 'entrega') {
+        if (tipo === "entrega") {
             mensagem += `Endereço: ${endereco}\n`;
             mensagem += `Taxa de entrega: ${formatarMoeda(dados.taxaEntregaCentavos)}\n`;
         }
@@ -309,12 +319,11 @@ document.getElementById('form-pedido').addEventListener('submit', async function
 
         const link = `https://wa.me/${NUMERO_PIZZARIA}?text=${encodeURIComponent(mensagem)}`;
 
-        // Só abre o WhatsApp depois que o pedido foi salvo.
         if (janelaWhatsApp) {
             janelaWhatsApp.location.href = link;
         } else {
             alert(
-                'Pedido registrado! Permita pop-ups no navegador para abrir o WhatsApp.'
+                "Pedido registrado! Permita pop-ups no navegador para abrir o WhatsApp."
             );
         }
 
@@ -325,14 +334,14 @@ document.getElementById('form-pedido').addEventListener('submit', async function
             janelaWhatsApp.close();
         }
 
-        console.error('Erro ao finalizar pedido:', erro);
+        console.error("Erro ao finalizar pedido:", erro);
 
         mensagemErro.textContent = erro.message ||
-            'Erro ao registrar o pedido. Tente novamente.';
+            "Erro ao registrar o pedido. Tente novamente.";
     }
 });
 
 // Inicialização da página.
-mostrarCardapio();
+carregarSabores();
 mostrarCarrinho();
 controlarEndereco();

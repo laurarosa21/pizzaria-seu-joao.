@@ -4,9 +4,11 @@ const router = express.Router();
 
 const db = require("../database/connection");
 
+// GET /api/sabores
+// Busca os sabores diretamente do banco de dados.
 router.get("/", async (req, res) => {
     try {
-        const [sabores] = await db.execute(`
+        const [linhas] = await db.execute(`
             SELECT
                 s.id,
                 s.nome,
@@ -20,29 +22,35 @@ router.get("/", async (req, res) => {
 
         const resultado = [];
 
-        for (const sabor of sabores) {
-            let existente = resultado.find(
-                (item) => item.id === sabor.id
+        for (const linha of linhas) {
+            let sabor = resultado.find(
+                item => item.id === linha.id
             );
 
-            if (!existente) {
-                existente = {
-                    id: sabor.id,
-                    nome: sabor.nome,
-                    disponivel: Boolean(sabor.disponivel),
+            if (!sabor) {
+                sabor = {
+                    id: linha.id,
+                    nome: linha.nome,
+                    disponivel:
+                        linha.disponivel === true ||
+                        Number(linha.disponivel) === 1,
                     precos: {}
                 };
 
-                resultado.push(existente);
+                resultado.push(sabor);
             }
 
-            existente.precos[sabor.tamanho] = sabor.valor_centavos;
+            sabor.precos[linha.tamanho] =
+                Number(linha.valor_centavos);
         }
 
         res.status(200).json(resultado);
 
     } catch (erro) {
-        console.error("Erro ao consultar sabores:", erro.message);
+        console.error(
+            "Erro ao consultar sabores:",
+            erro.message
+        );
 
         res.status(500).json({
             erro: "Não foi possível consultar os sabores."
