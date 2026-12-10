@@ -5,7 +5,7 @@ const router = express.Router();
 const db = require("../database/connection");
 
 // GET /api/sabores
-// Busca os sabores diretamente do banco de dados.
+// Busca apenas os sabores ativos.
 router.get("/", async (req, res) => {
     try {
         const [linhas] = await db.execute(`
@@ -17,6 +17,7 @@ router.get("/", async (req, res) => {
                 p.valor_centavos
             FROM sabores s
             INNER JOIN precos p ON s.id = p.sabor_id
+            WHERE s.ativo = 1
             ORDER BY s.id
         `);
 
@@ -53,7 +54,7 @@ router.get("/", async (req, res) => {
         );
 
         res.status(500).json({
-            erro: "Não foi possível consultar os sabores."
+            erro: "Não foi possível consultar sabores."
         });
     }
 });

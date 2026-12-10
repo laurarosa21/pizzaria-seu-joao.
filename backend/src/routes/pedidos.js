@@ -11,7 +11,32 @@ const statusPermitidos = [
     "entregue",
     "retirado"
 ];
+router.get("/taxa-entrega", async (req, res) => {
+    try {
+        const [linhas] = await db.execute(
+            `SELECT taxa_entrega_centavos
+             FROM configuracoes
+             WHERE id = 1`
+        );
 
+        if (!linhas.length) {
+            return res.status(404).json({
+                erro: "Taxa não encontrada."
+            });
+        }
+
+        return res.json({
+            taxaEntregaCentavos: Number(
+                linhas[0].taxa_entrega_centavos
+            )
+        });
+    } catch (erro) {
+        console.error(erro);
+        return res.status(500).json({
+            erro: "Erro ao consultar taxa."
+        });
+    }
+});
 // GET /api/pedidos
 // Lista os pedidos para o painel da cozinha.
 router.get("/", async (req, res) => {

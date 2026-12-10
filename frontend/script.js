@@ -1,16 +1,32 @@
 
+let TAXA_ENTREGA = 0;
 let sabores = [];
-
-const TAXA_ENTREGA = 500;
-const NUMERO_PIZZARIA = "5585999999999";
-
 let carrinho = [];
+
+const NUMERO_PIZZARIA = "5585999999999";
 
 function formatarMoeda(valor) {
     return (valor / 100).toLocaleString("pt-BR", {
         style: "currency",
         currency: "BRL"
     });
+}
+
+// Carrega a taxa de entrega do banco.
+async function carregarTaxaEntrega() {
+    try {
+        const resposta = await fetch("/api/pedidos/taxa-entrega");
+        const dados = await resposta.json();
+
+        if (!resposta.ok) {
+            throw new Error(dados.erro || "Erro ao carregar taxa.");
+        }
+
+        TAXA_ENTREGA = Number(dados.taxaEntregaCentavos);
+        mostrarCarrinho();
+    } catch (erro) {
+        console.error("Erro ao carregar taxa:", erro);
+    }
 }
 
 // Busca os sabores diretamente do banco de dados.
@@ -45,7 +61,6 @@ async function carregarSabores() {
 
     } catch (erro) {
         console.error("Erro ao carregar sabores:", erro);
-
         lista.textContent =
             "Não foi possível carregar o cardápio. Atualize a página.";
     }
@@ -53,7 +68,6 @@ async function carregarSabores() {
 
 function mostrarCardapio() {
     const lista = document.getElementById("lista-sabores");
-
     lista.innerHTML = "";
 
     sabores.forEach(sabor => {
@@ -62,13 +76,9 @@ function mostrarCardapio() {
 
         card.innerHTML = `
             <h3>${sabor.nome}</h3>
-
-            <p>
-                ${sabor.disponivel ? "Disponível" : "Esgotado"}
-            </p>
+            <p>${sabor.disponivel ? "Disponível" : "Esgotado"}</p>
 
             <label>Tamanho:</label>
-
             <select id="tamanho-${sabor.id}">
                 <option value="P">Pequena</option>
                 <option value="M">Média</option>
@@ -80,18 +90,9 @@ function mostrarCardapio() {
             </p>
 
             <label>Quantidade:</label>
+            <input type="number" id="quantidade-${sabor.id}" value="1" min="1">
 
-            <input
-                type="number"
-                id="quantidade-${sabor.id}"
-                value="1"
-                min="1"
-            >
-
-            <button
-                id="botao-${sabor.id}"
-                ${!sabor.disponivel ? "disabled" : ""}
-            >
+            <button id="botao-${sabor.id}" ${!sabor.disponivel ? "disabled" : ""}>
                 ${sabor.disponivel ? "Adicionar" : "Indisponível"}
             </button>
         `;
@@ -105,9 +106,7 @@ function mostrarCardapio() {
                 formatarMoeda(sabor.precos[tamanho.value]);
         });
 
-        const botao = card.querySelector(`#botao-${sabor.id}`);
-
-        botao.addEventListener("click", () => {
+        card.querySelector(`#botao-${sabor.id}`).addEventListener("click", () => {
             adicionarCarrinho(sabor.id);
         });
     });
@@ -120,12 +119,9 @@ function mostrarCardapio() {
 function adicionarCarrinho(id) {
     const sabor = sabores.find(item => item.id === id);
 
-    if (!sabor || !sabor.disponivel) {
-        return;
-    }
+    if (!sabor || !sabor.disponivel) return;
 
     const tamanho = document.getElementById(`tamanho-${id}`).value;
-
     const quantidade = Number(
         document.getElementById(`quantidade-${id}`).value
     );
@@ -138,8 +134,8 @@ function adicionarCarrinho(id) {
     carrinho.push({
         id: sabor.id,
         nome: sabor.nome,
-        tamanho: tamanho,
-        quantidade: quantidade,
+        tamanho,
+        quantidade,
         precoUnitario: sabor.precos[tamanho]
     });
 
@@ -167,44 +163,46 @@ function calcularTotal(itens, tipo) {
 
 function mostrarCarrinho() {
     const lista = document.getElementById("lista-carrinho");
-
     lista.innerHTML = "";
 
     carrinho.forEach((item, indice) => {
         const elemento = document.createElement("div");
-
         elemento.className = "item-carrinho";
 
         elemento.innerHTML = `
             <p><strong>${item.nome}</strong></p>
             <p>Tamanho: ${item.tamanho}</p>
             <p>Quantidade: ${item.quantidade}</p>
-            <p>Subtotal: ${formatarMoeda(
-                item.precoUnitario * item.quantidade
-            )}</p>
-
-            <button onclick="removerItem(${indice})">
-                Remover
-            </button>
+            <p>Subtotal: ${formatarMoeda(item.precoUnitario * item.quantidade)}</p>
+            <button onclick="removerItem(${indice})">Remover</button>
         `;
 
         lista.appendChild(elemento);
     });
 
-    const total = calcularTotal(carrinho, "retirada");
+    const tipoSelecionado = document.querySelector(
+        'input[name="tipo"]:checked'
+    );
+
+    const tipo = tipoSelecionado ? tipoSelecionado.value : "retirada";
+    const total = calcularTotal(carrinho, tipo);
 
     document.getElementById("valor-total").textContent =
         formatarMoeda(total);
 }
 
 function controlarEndereco() {
-    const tipo = document.querySelector(
+    const tipoSelecionado = document.querySelector(
         'input[name="tipo"]:checked'
-    ).value;
+    );
+
+    if (!tipoSelecionado) return;
 
     const campo = document.getElementById("campo-endereco");
+    campo.style.display =
+        tipoSelecionado.value === "entrega" ? "block" : "none";
 
-    campo.style.display = tipo === "entrega" ? "block" : "none";
+    mostrarCarrinho();
 }
 
 document.querySelectorAll('input[name="tipo"]').forEach(opcao => {
@@ -233,9 +231,9 @@ document.getElementById("form-pedido").addEventListener("submit", async function
     mensagemErro.textContent = "";
 
     const nome = document.getElementById("nome").value.trim();
-
-    const telefoneDigitado = document.getElementById("telefone").value;
-    const telefone = formatarTelefone(telefoneDigitado);
+    const telefone = formatarTelefone(
+        document.getElementById("telefone").value
+    );
 
     const tipo = document.querySelector(
         'input[name="tipo"]:checked'
@@ -249,20 +247,17 @@ document.getElementById("form-pedido").addEventListener("submit", async function
     }
 
     if (!telefone) {
-        mensagemErro.textContent =
-            "Informe um telefone válido com DDD.";
+        mensagemErro.textContent = "Informe um telefone válido com DDD.";
         return;
     }
 
     if (carrinho.length === 0) {
-        mensagemErro.textContent =
-            "Adicione pelo menos uma pizza ao carrinho.";
+        mensagemErro.textContent = "Adicione pelo menos uma pizza ao carrinho.";
         return;
     }
 
     if (tipo === "entrega" && endereco === "") {
-        mensagemErro.textContent =
-            "Informe o endereço para a entrega.";
+        mensagemErro.textContent = "Informe o endereço para a entrega.";
         return;
     }
 
@@ -303,8 +298,7 @@ document.getElementById("form-pedido").addEventListener("submit", async function
         mensagem += `Meu pedido:\n`;
 
         carrinho.forEach(item => {
-            mensagem +=
-                `${item.quantidade}x ${item.nome} - tamanho ${item.tamanho}\n`;
+            mensagem += `${item.quantidade}x ${item.nome} - tamanho ${item.tamanho}\n`;
         });
 
         mensagem += `\nTipo: ${tipo === "entrega" ? "Entrega" : "Retirada"}\n`;
@@ -322,26 +316,22 @@ document.getElementById("form-pedido").addEventListener("submit", async function
         if (janelaWhatsApp) {
             janelaWhatsApp.location.href = link;
         } else {
-            alert(
-                "Pedido registrado! Permita pop-ups no navegador para abrir o WhatsApp."
-            );
+            alert("Pedido registrado! Permita pop-ups no navegador para abrir o WhatsApp.");
         }
 
         alert(`Pedido nº ${dados.pedidoId} registrado com sucesso!`);
 
     } catch (erro) {
-        if (janelaWhatsApp) {
-            janelaWhatsApp.close();
-        }
+        if (janelaWhatsApp) janelaWhatsApp.close();
 
         console.error("Erro ao finalizar pedido:", erro);
-
-        mensagemErro.textContent = erro.message ||
-            "Erro ao registrar o pedido. Tente novamente.";
+        mensagemErro.textContent =
+            erro.message || "Erro ao registrar o pedido. Tente novamente.";
     }
 });
 
 // Inicialização da página.
 carregarSabores();
+carregarTaxaEntrega();
 mostrarCarrinho();
 controlarEndereco();

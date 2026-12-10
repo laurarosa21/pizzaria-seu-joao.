@@ -28,6 +28,7 @@ router.get("/sabores", async (req, res) => {
                 s.id,
                 s.nome,
                 s.disponivel,
+                s.ativo,
                 p.tamanho,
                 p.valor_centavos
             FROM sabores s
@@ -38,17 +39,14 @@ router.get("/sabores", async (req, res) => {
         const sabores = [];
 
         for (const linha of linhas) {
-            let sabor = sabores.find(
-                item => item.id === linha.id
-            );
+            let sabor = sabores.find(item => item.id === linha.id);
 
             if (!sabor) {
                 sabor = {
                     id: linha.id,
                     nome: linha.nome,
-                    disponivel:
-                        linha.disponivel === true ||
-                        Number(linha.disponivel) === 1,
+                    disponivel: Boolean(Number(linha.disponivel)),
+                    ativo: Boolean(Number(linha.ativo)),
                     precos: {}
                 };
 
@@ -63,7 +61,6 @@ router.get("/sabores", async (req, res) => {
 
     } catch (erro) {
         console.error("Erro ao consultar sabores:", erro.message);
-
         res.status(500).json({
             erro: "Não foi possível consultar os sabores."
         });
@@ -91,8 +88,8 @@ router.post("/sabores", async (req, res) => {
         await conexao.beginTransaction();
 
         const [resultado] = await conexao.execute(
-            `INSERT INTO sabores (nome, disponivel)
-             VALUES (?, TRUE)`,
+            `INSERT INTO sabores (nome, disponivel, ativo)
+             VALUES (?, TRUE, TRUE)`,
             [nome.trim()]
         );
 
@@ -123,7 +120,6 @@ router.post("/sabores", async (req, res) => {
         }
 
         console.error("Erro ao cadastrar sabor:", erro.message);
-
         res.status(500).json({
             erro: "Não foi possível cadastrar o sabor."
         });
@@ -139,9 +135,7 @@ router.patch("/sabores/:id", async (req, res) => {
     const { nome, precos } = req.body;
 
     if (!Number.isInteger(id) || id <= 0) {
-        return res.status(400).json({
-            erro: "ID inválido."
-        });
+        return res.status(400).json({ erro: "ID inválido." });
     }
 
     if (nome === undefined && precos === undefined) {
@@ -154,9 +148,7 @@ router.patch("/sabores/:id", async (req, res) => {
         nome !== undefined &&
         (typeof nome !== "string" || !nome.trim())
     ) {
-        return res.status(400).json({
-            erro: "Nome inválido."
-        });
+        return res.status(400).json({ erro: "Nome inválido." });
     }
 
     if (precos !== undefined && !validarPrecos(precos)) {
@@ -178,7 +170,6 @@ router.patch("/sabores/:id", async (req, res) => {
 
         if (sabores.length === 0) {
             await conexao.rollback();
-
             return res.status(404).json({
                 erro: "Sabor não encontrado."
             });
@@ -193,12 +184,18 @@ router.patch("/sabores/:id", async (req, res) => {
 
         if (precos !== undefined) {
             for (const tamanho of tamanhos) {
-                await conexao.execute(
+                const [resultado] = await conexao.execute(
                     `UPDATE precos
                      SET valor_centavos = ?
                      WHERE sabor_id = ? AND tamanho = ?`,
                     [precos[tamanho], id, tamanho]
                 );
+
+                if (resultado.affectedRows === 0) {
+                    throw new Error(
+                        `Preço do tamanho ${tamanho} não encontrado.`
+                    );
+                }
             }
         }
 
@@ -218,7 +215,6 @@ router.patch("/sabores/:id", async (req, res) => {
         }
 
         console.error("Erro ao atualizar sabor:", erro.message);
-
         res.status(500).json({
             erro: "Não foi possível atualizar o sabor."
         });
@@ -245,13 +241,13 @@ router.patch("/sabores/:id/disponibilidade", async (req, res) => {
 
     try {
         const [resultado] = await db.execute(
-            "UPDATE sabores SET disponivel = ? WHERE id = ?",
+            "UPDATE sabores SET disponivel = ? WHERE id = ? AND ativo = 1",
             [disponivel, id]
         );
 
         if (resultado.affectedRows === 0) {
             return res.status(404).json({
-                erro: "Sabor não encontrado."
+                erro: "Sabor não encontrado ou desativado."
             });
         }
 
@@ -262,10 +258,41 @@ router.patch("/sabores/:id/disponibilidade", async (req, res) => {
         });
 
     } catch (erro) {
-        console.error("Erro ao alterar disponibilidade:", erro.message);
-
+        console.error(erro);
         res.status(500).json({
             erro: "Não foi possível alterar a disponibilidade."
+        });
+    }
+});
+
+// PATCH /api/admin/sabores/:id/desativar
+router.patch("/sabores/:id/desativar", async (req, res) => {
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({ erro: "ID inválido." });
+    }
+
+    try {
+        const [resultado] = await db.execute(
+            "UPDATE sabores SET ativo = 0 WHERE id = ?",
+            [id]
+        );
+
+        if (resultado.affectedRows === 0) {
+            return res.status(404).json({
+                erro: "Sabor não encontrado."
+            });
+        }
+
+        res.status(200).json({
+            mensagem: "Sabor desativado com sucesso!"
+        });
+
+    } catch (erro) {
+        console.error(erro);
+        res.status(500).json({
+            erro: "Não foi possível desativar o sabor."
         });
     }
 });
@@ -302,8 +329,7 @@ router.patch("/configuracoes/entrega", async (req, res) => {
         });
 
     } catch (erro) {
-        console.error("Erro ao atualizar taxa:", erro.message);
-
+        console.error(erro);
         res.status(500).json({
             erro: "Não foi possível atualizar a taxa."
         });
