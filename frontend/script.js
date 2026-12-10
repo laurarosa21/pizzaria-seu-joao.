@@ -27,9 +27,6 @@ const sabores = [
 ];
 
 const TAXA_ENTREGA = 500;
-
-// Troque pelo número da pizzaria para fazer um teste.
-// Use apenas um número de teste com autorização.
 const NUMERO_PIZZARIA = "5585999999999";
 
 let carrinho = [];
@@ -139,8 +136,6 @@ function removerItem(indice) {
     mostrarCarrinho();
 }
 
-// Calcula o valor dos itens e acrescenta a taxa
-// somente quando o pedido for de entrega.
 function calcularTotal(itens, tipo) {
     let total = 0;
 
@@ -187,7 +182,6 @@ function mostrarCarrinho() {
         formatarMoeda(total);
 }
 
-// Mostra ou esconde o campo de endereço.
 function controlarEndereco() {
     const tipo = document.querySelector(
         'input[name="tipo"]:checked'
@@ -202,7 +196,6 @@ document.querySelectorAll('input[name="tipo"]').forEach(opcao => {
     opcao.addEventListener('change', controlarEndereco);
 });
 
-// Retira caracteres que não sejam números e adiciona o DDI 55.
 function formatarTelefone(telefone) {
     let numero = telefone.replace(/\D/g, '');
 
@@ -217,8 +210,8 @@ function formatarTelefone(telefone) {
     return '55' + numero;
 }
 
-// Finaliza e envia o pedido.
-document.getElementById('form-pedido').addEventListener('submit', function(event) {
+// Finaliza o pedido, registra no banco e abre o WhatsApp.
+document.getElementById('form-pedido').addEventListener('submit', async function(event) {
     event.preventDefault();
 
     const mensagemErro = document.getElementById('mensagem-erro');
@@ -227,7 +220,6 @@ document.getElementById('form-pedido').addEventListener('submit', function(event
     const nome = document.getElementById('nome').value.trim();
 
     const telefoneDigitado = document.getElementById('telefone').value;
-
     const telefone = formatarTelefone(telefoneDigitado);
 
     const tipo = document.querySelector(
@@ -260,34 +252,84 @@ document.getElementById('form-pedido').addEventListener('submit', function(event
         return;
     }
 
-    const total = calcularTotal(carrinho, tipo);
+    // Abre uma aba previamente para evitar bloqueio do navegador.
+    const janelaWhatsApp = window.open('about:blank', '_blank');
 
-    let mensagem = `Olá! Meu nome é ${nome}.\n`;
-    mensagem += `Meu telefone: ${telefone}\n\n`;
-    mensagem += `Meu pedido:\n`;
+    // Prepara os itens no formato esperado pelo backend.
+    const itensPedido = carrinho.map(item => ({
+        saborId: item.id,
+        tamanho: item.tamanho,
+        quantidade: item.quantidade
+    }));
 
-    carrinho.forEach(item => {
-        mensagem +=
-            `${item.quantidade}x ${item.nome} - tamanho ${item.tamanho}\n`;
+    try {
+        // Envia o pedido para o backend salvar no TiDB.
+        const resposta = await fetch('/api/pedidos', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                nome: nome,
+                telefone: telefone,
+                tipo: tipo,
+                endereco: tipo === 'entrega' ? endereco : null,
+                itens: itensPedido
+            })
+        });
 
-        mensagem +=
-            `Subtotal: ${formatarMoeda(
-                item.precoUnitario * item.quantidade
-            )}\n`;
-    });
+        const dados = await resposta.json();
 
-    mensagem += `\nTipo: ${tipo === 'entrega' ? 'Entrega' : 'Retirada'}\n`;
+        if (!resposta.ok) {
+            throw new Error(
+                dados.erro || 'Não foi possível registrar o pedido.'
+            );
+        }
 
-    if (tipo === 'entrega') {
-        mensagem += `Endereço: ${endereco}\n`;
-        mensagem += `Taxa de entrega: ${formatarMoeda(TAXA_ENTREGA)}\n`;
+        // Monta a mensagem usando os valores calculados pelo servidor.
+        let mensagem = `Olá! Meu nome é ${nome}.\n`;
+        mensagem += `Meu telefone: ${telefone}\n\n`;
+        mensagem += `Pedido nº ${dados.pedidoId}\n`;
+        mensagem += `Meu pedido:\n`;
+
+        carrinho.forEach(item => {
+            mensagem +=
+                `${item.quantidade}x ${item.nome} - tamanho ${item.tamanho}\n`;
+        });
+
+        mensagem += `\nTipo: ${tipo === 'entrega' ? 'Entrega' : 'Retirada'}\n`;
+
+        if (tipo === 'entrega') {
+            mensagem += `Endereço: ${endereco}\n`;
+            mensagem += `Taxa de entrega: ${formatarMoeda(dados.taxaEntregaCentavos)}\n`;
+        }
+
+        mensagem += `\nSubtotal: ${formatarMoeda(dados.subtotalCentavos)}`;
+        mensagem += `\nTotal: ${formatarMoeda(dados.totalCentavos)}`;
+
+        const link = `https://wa.me/${NUMERO_PIZZARIA}?text=${encodeURIComponent(mensagem)}`;
+
+        // Só abre o WhatsApp depois que o pedido foi salvo.
+        if (janelaWhatsApp) {
+            janelaWhatsApp.location.href = link;
+        } else {
+            alert(
+                'Pedido registrado! Permita pop-ups no navegador para abrir o WhatsApp.'
+            );
+        }
+
+        alert(`Pedido nº ${dados.pedidoId} registrado com sucesso!`);
+
+    } catch (erro) {
+        if (janelaWhatsApp) {
+            janelaWhatsApp.close();
+        }
+
+        console.error('Erro ao finalizar pedido:', erro);
+
+        mensagemErro.textContent = erro.message ||
+            'Erro ao registrar o pedido. Tente novamente.';
     }
-
-    mensagem += `\nTotal: ${formatarMoeda(total)}`;
-
-    const link = `https://wa.me/${NUMERO_PIZZARIA}?text=${encodeURIComponent(mensagem)}`;
-
-    window.open(link, '_blank');
 });
 
 // Inicialização da página.
