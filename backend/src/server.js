@@ -1,7 +1,7 @@
 
 const path = require("path");
 
-// Carrega o .env da pasta principal do projeto.
+// Carrega o .env da pasta principal.
 require("dotenv").config({
     path: path.resolve(__dirname, "../../.env")
 });
@@ -12,7 +12,7 @@ const cors = require("cors");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Endereços autorizados a acessar a API.
+// Endereços autorizados.
 const origensPermitidas = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
@@ -23,8 +23,14 @@ const origensPermitidas = [
 
 app.use(cors({
     origin: function (origem, callback) {
-        // Permite ferramentas sem origem, como alguns clientes de API.
-        if (!origem || origensPermitidas.includes(origem)) {
+
+        // Permite requisições do próprio site,
+        // pois frontend e backend estão no mesmo servidor.
+        if (
+            !origem ||
+            origem === process.env.FRONTEND_URL ||
+            origensPermitidas.includes(origem)
+        ) {
             return callback(null, true);
         }
 
@@ -36,7 +42,7 @@ app.use(cors({
 
 app.use(express.json());
 
-// Disponibiliza os arquivos do frontend na execução local.
+// Disponibiliza o frontend.
 app.use(express.static(
     path.join(__dirname, "../../frontend")
 ));
@@ -55,17 +61,17 @@ app.use("/api/admin", adminRoutes);
 app.get("/health", (req, res) => {
     res.status(200).json({
         status: "ok",
-        mensagem: "Servidor da Pizzaria do Seu João funcionando!"
+        mensagem: "Servidor funcionando!"
     });
 });
 
 app.get("/api", (req, res) => {
     res.status(200).json({
-        mensagem: "API da Pizzaria do Seu João funcionando!"
+        mensagem: "API funcionando!"
     });
 });
 
-// Tratamento de rotas inexistentes.
+// Rotas inexistentes.
 app.use((req, res) => {
     res.status(404).json({
         erro: "Rota não encontrada."
