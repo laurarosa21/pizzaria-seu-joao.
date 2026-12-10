@@ -297,6 +297,43 @@ router.patch("/sabores/:id/desativar", async (req, res) => {
     }
 });
 
+// PATCH /api/admin/sabores/:id/reativar
+router.patch("/sabores/:id/reativar", async (req, res) => {
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({
+            erro: "ID inválido."
+        });
+    }
+
+    try {
+        const [resultado] = await db.execute(
+            `UPDATE sabores
+             SET ativo = 1, disponivel = 1
+             WHERE id = ? AND ativo = 0`,
+            [id]
+        );
+
+        if (resultado.affectedRows === 0) {
+            return res.status(404).json({
+                erro: "Sabor não encontrado ou já está ativo."
+            });
+        }
+
+        return res.status(200).json({
+            mensagem: "Sabor reativado com sucesso!"
+        });
+
+    } catch (erro) {
+        console.error(erro);
+
+        return res.status(500).json({
+            erro: "Não foi possível reativar o sabor."
+        });
+    }
+});
+
 // PATCH /api/admin/configuracoes/entrega
 router.patch("/configuracoes/entrega", async (req, res) => {
     const { taxaEntregaCentavos } = req.body;

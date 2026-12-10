@@ -91,14 +91,12 @@ async function carregarSabores() {
         const titulo = document.createElement("h4");
         titulo.textContent = sabor.nome;
 
-        const disponibilidade = document.createElement("p");
-        disponibilidade.className = sabor.disponivel
-            ? "disponivel"
-            : "indisponivel";
-
-        disponibilidade.textContent = sabor.disponivel
-            ? "Disponível"
-            : "Indisponível";
+        const status = document.createElement("p");
+        status.textContent = sabor.ativo === false
+            ? "Desativado"
+            : sabor.disponivel
+                ? "Disponível"
+                : "Indisponível";
 
         const precoP = document.createElement("p");
         precoP.textContent = `Tamanho P: ${formatarPreco(sabor.precos.P)}`;
@@ -112,27 +110,48 @@ async function carregarSabores() {
         const botoes = document.createElement("div");
         botoes.className = "botoes-sabor";
 
-        const editar = document.createElement("button");
-        editar.className = "botao-editar";
-        editar.textContent = "Editar";
+        if (sabor.ativo !== false) {
+            const editar = document.createElement("button");
+            editar.className = "botao-editar";
+            editar.textContent = "Editar";
 
-        editar.addEventListener("click", () => editarSabor(sabor));
+            editar.addEventListener("click", () => editarSabor(sabor));
 
-        const disponibilidadeBotao = document.createElement("button");
-        disponibilidadeBotao.className = "botao-disponibilidade";
-        disponibilidadeBotao.textContent = sabor.disponivel
-            ? "Marcar indisponível"
-            : "Disponibilizar";
+            const disponibilidadeBotao = document.createElement("button");
+            disponibilidadeBotao.className = "botao-disponibilidade";
+            disponibilidadeBotao.textContent = sabor.disponivel
+                ? "Marcar indisponível"
+                : "Disponibilizar";
 
-        disponibilidadeBotao.addEventListener("click", () => {
-            alterarDisponibilidade(sabor);
-        });
+            disponibilidadeBotao.addEventListener("click", () => {
+                alterarDisponibilidade(sabor);
+            });
 
-        botoes.append(editar, disponibilidadeBotao);
+            const desativar = document.createElement("button");
+            desativar.className = "botao-desativar";
+            desativar.textContent = "Desativar sabor";
+
+            desativar.addEventListener("click", () => {
+                desativarSabor(sabor);
+            });
+
+            botoes.append(editar, disponibilidadeBotao, desativar);
+
+        } else {
+            const reativar = document.createElement("button");
+            reativar.className = "botao-reativar";
+            reativar.textContent = "Reativar sabor";
+
+            reativar.addEventListener("click", () => {
+                reativarSabor(sabor);
+            });
+
+            botoes.appendChild(reativar);
+        }
 
         cartao.append(
             titulo,
-            disponibilidade,
+            status,
             precoP,
             precoM,
             precoG,
@@ -252,6 +271,58 @@ async function alterarDisponibilidade(sabor) {
                 })
             }
         );
+
+        await carregarSabores();
+
+    } catch (erro) {
+        alert(erro.message);
+    }
+}
+
+
+// Desativar sabor sem excluir do banco.
+async function desativarSabor(sabor) {
+    const confirmar = confirm(
+        `Deseja realmente desativar o sabor "${sabor.nome}"? Ele deixará de aparecer no cardápio.`
+    );
+
+    if (!confirmar) return;
+
+    try {
+        await requisicaoAdmin(
+            `/api/admin/sabores/${sabor.id}/desativar`,
+            {
+                method: "PATCH"
+            }
+        );
+
+        alert("Sabor desativado com sucesso!");
+
+        await carregarSabores();
+
+    } catch (erro) {
+        alert(erro.message);
+    }
+}
+
+
+// Reativar sabor desativado.
+async function reativarSabor(sabor) {
+    const confirmar = confirm(
+        `Deseja reativar o sabor "${sabor.nome}"?`
+    );
+
+    if (!confirmar) return;
+
+    try {
+        await requisicaoAdmin(
+            `/api/admin/sabores/${sabor.id}/reativar`,
+            {
+                method: "PATCH"
+            }
+        );
+
+        alert("Sabor reativado com sucesso!");
 
         await carregarSabores();
 
