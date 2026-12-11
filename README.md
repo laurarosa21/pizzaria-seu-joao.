@@ -1,7 +1,11 @@
-
 # Pizzaria do Seu João
-
 Sistema web desenvolvido para facilitar o atendimento de uma pizzaria, permitindo visualizar o cardápio, realizar pedidos e gerenciar produtos e vendas.
+
+## Acesso ao sistema
+
+**Site publicado:** https://pizzaria-seu-joao-gc00.onrender.com
+
+**Repositório:** https://github.com/laurarosa21/pizzaria-seu-joao..git
 
 ## Tecnologias utilizadas
 
