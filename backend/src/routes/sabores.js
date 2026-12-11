@@ -1,60 +1,51 @@
 
 const express = require("express");
 const router = express.Router();
-
 const db = require("../database/connection");
 
-// GET /api/sabores
-// Busca apenas os sabores ativos.
 router.get("/", async (req, res) => {
     try {
         const [linhas] = await db.execute(`
             SELECT
                 s.id,
                 s.nome,
+                s.categoria,
                 s.disponivel,
                 p.tamanho,
                 p.valor_centavos
             FROM sabores s
-            INNER JOIN precos p ON s.id = p.sabor_id
+            INNER JOIN precos p ON p.sabor_id = s.id
             WHERE s.ativo = 1
-            ORDER BY s.id
+            ORDER BY
+                FIELD(s.categoria, 'tradicional', 'especial', 'bebida'),
+                s.nome
         `);
 
-        const resultado = [];
+        const sabores = [];
 
         for (const linha of linhas) {
-            let sabor = resultado.find(
-                item => item.id === linha.id
-            );
+            let sabor = sabores.find(item => item.id === linha.id);
 
             if (!sabor) {
                 sabor = {
                     id: linha.id,
                     nome: linha.nome,
-                    disponivel:
-                        linha.disponivel === true ||
-                        Number(linha.disponivel) === 1,
+                    categoria: linha.categoria,
+                    disponivel: Boolean(Number(linha.disponivel)),
                     precos: {}
                 };
-
-                resultado.push(sabor);
+                sabores.push(sabor);
             }
 
             sabor.precos[linha.tamanho] =
                 Number(linha.valor_centavos);
         }
 
-        res.status(200).json(resultado);
-
+        res.json(sabores);
     } catch (erro) {
-        console.error(
-            "Erro ao consultar sabores:",
-            erro.message
-        );
-
+        console.error("Erro ao consultar cardápio:", erro);
         res.status(500).json({
-            erro: "Não foi possível consultar sabores."
+            erro: "Não foi possível carregar o cardápio."
         });
     }
 });
