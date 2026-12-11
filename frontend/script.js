@@ -1,4 +1,3 @@
-
 let TAXA_ENTREGA = 0;
 let sabores = [];
 let carrinho = [];
@@ -12,7 +11,6 @@ function formatarMoeda(valor) {
     });
 }
 
-// Carrega a taxa de entrega do banco.
 async function carregarTaxaEntrega() {
     try {
         const resposta = await fetch("/api/pedidos/taxa-entrega");
@@ -24,12 +22,12 @@ async function carregarTaxaEntrega() {
 
         TAXA_ENTREGA = Number(dados.taxaEntregaCentavos);
         mostrarCarrinho();
+
     } catch (erro) {
         console.error("Erro ao carregar taxa:", erro);
     }
 }
 
-// Busca os sabores diretamente do banco de dados.
 async function carregarSabores() {
     const lista = document.getElementById("lista-sabores");
 
@@ -90,7 +88,12 @@ function mostrarCardapio() {
             </p>
 
             <label>Quantidade:</label>
-            <input type="number" id="quantidade-${sabor.id}" value="1" min="1">
+            <input
+                type="number"
+                id="quantidade-${sabor.id}"
+                value="1"
+                min="1"
+            >
 
             <button id="botao-${sabor.id}" ${!sabor.disponivel ? "disabled" : ""}>
                 ${sabor.disponivel ? "Adicionar" : "Indisponível"}
@@ -199,6 +202,7 @@ function controlarEndereco() {
     if (!tipoSelecionado) return;
 
     const campo = document.getElementById("campo-endereco");
+
     campo.style.display =
         tipoSelecionado.value === "entrega" ? "block" : "none";
 
@@ -231,6 +235,7 @@ document.getElementById("form-pedido").addEventListener("submit", async function
     mensagemErro.textContent = "";
 
     const nome = document.getElementById("nome").value.trim();
+
     const telefone = formatarTelefone(
         document.getElementById("telefone").value
     );
@@ -240,6 +245,7 @@ document.getElementById("form-pedido").addEventListener("submit", async function
     ).value;
 
     const endereco = document.getElementById("endereco").value.trim();
+    const pagamento = document.getElementById("pagamento").value;
 
     if (nome === "") {
         mensagemErro.textContent = "Informe seu nome.";
@@ -280,6 +286,7 @@ document.getElementById("form-pedido").addEventListener("submit", async function
                 telefone,
                 tipo,
                 endereco: tipo === "entrega" ? endereco : null,
+                pagamento,
                 itens: itensPedido
             })
         });
@@ -302,6 +309,7 @@ document.getElementById("form-pedido").addEventListener("submit", async function
         });
 
         mensagem += `\nTipo: ${tipo === "entrega" ? "Entrega" : "Retirada"}\n`;
+        mensagem += `Pagamento: ${pagamento.toUpperCase()}\n`;
 
         if (tipo === "entrega") {
             mensagem += `Endereço: ${endereco}\n`;
@@ -325,6 +333,7 @@ document.getElementById("form-pedido").addEventListener("submit", async function
         if (janelaWhatsApp) janelaWhatsApp.close();
 
         console.error("Erro ao finalizar pedido:", erro);
+
         mensagemErro.textContent =
             erro.message || "Erro ao registrar o pedido. Tente novamente.";
     }

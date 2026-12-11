@@ -1,4 +1,3 @@
-
 const express = require("express");
 const router = express.Router();
 const db = require("../database/connection");
@@ -11,6 +10,10 @@ const statusPermitidos = [
     "entregue",
     "retirado"
 ];
+
+const pagamentosPermitidos = ["pix", "dinheiro", "cartao"];
+
+// Consulta taxa de entrega.
 router.get("/taxa-entrega", async (req, res) => {
     try {
         const [linhas] = await db.execute(
@@ -37,27 +40,18 @@ router.get("/taxa-entrega", async (req, res) => {
         });
     }
 });
-// GET /api/pedidos
-// Lista os pedidos para o painel da cozinha.
+
+// Lista pedidos para a cozinha.
 router.get("/", async (req, res) => {
     try {
         let status = req.query.status
             ? req.query.status.split(",").map(item => item.trim())
             : ["novo", "em_preparo", "pronto"];
 
-        const statusInvalidos = status.some(
-            item => !statusPermitidos.includes(item)
-        );
-
-        if (statusInvalidos) {
+        if (status.length === 0 ||
+            status.some(item => !statusPermitidos.includes(item))) {
             return res.status(400).json({
                 erro: "Um ou mais status informados são inválidos."
-            });
-        }
-
-        if (status.length === 0) {
-            return res.status(400).json({
-                erro: "Informe pelo menos um status."
             });
         }
 
@@ -68,6 +62,7 @@ router.get("/", async (req, res) => {
                 p.id,
                 p.nome_cliente,
                 p.tipo,
+                p.forma_pagamento,
                 p.status,
                 p.total_centavos,
                 p.criado_em AS created_at,
@@ -93,6 +88,7 @@ router.get("/", async (req, res) => {
                     id: linha.id,
                     nome_cliente: linha.nome_cliente,
                     tipo: linha.tipo,
+                    forma_pagamento: linha.forma_pagamento,
                     status: linha.status,
                     total_centavos: linha.total_centavos,
                     created_at: linha.created_at,
@@ -120,8 +116,7 @@ router.get("/", async (req, res) => {
     }
 });
 
-// PATCH /api/pedidos/:id/status
-// Atualiza o status de um pedido.
+// Atualiza status do pedido.
 router.patch("/:id/status", async (req, res) => {
     const { status } = req.body;
     const id = Number(req.params.id);
@@ -161,7 +156,6 @@ router.patch("/:id/status", async (req, res) => {
         }
 
         const pedido = pedidos[0];
-
         const proximo = proximoStatus(pedido.status, pedido.tipo);
 
         if (!proximo || status !== proximo) {
@@ -175,9 +169,7 @@ router.patch("/:id/status", async (req, res) => {
         }
 
         await conexao.execute(
-            `UPDATE pedidos
-             SET status = ?
-             WHERE id = ?`,
+            `UPDATE pedidos SET status = ? WHERE id = ?`,
             [status, id]
         );
 
@@ -186,13 +178,11 @@ router.patch("/:id/status", async (req, res) => {
         res.status(200).json({
             mensagem: "Status do pedido atualizado!",
             id: pedido.id,
-            status: status
+            status
         });
 
     } catch (erro) {
-        if (conexao) {
-            await conexao.rollback();
-        }
+        if (conexao) await conexao.rollback();
 
         console.error("Erro ao atualizar pedido:", erro.message);
 
@@ -201,24 +191,28 @@ router.patch("/:id/status", async (req, res) => {
         });
 
     } finally {
-        if (conexao) {
-            conexao.release();
-        }
+        if (conexao) conexao.release();
     }
 });
 
-// POST /api/pedidos
-// Cadastra um novo pedido.
+// Cadastra novo pedido.
 router.post("/", async (req, res) => {
     const {
         nome,
         telefone,
         tipo,
         endereco,
-        itens
+        itens,
+        pagamento
     } = req.body;
 
-    if (!nome || !telefone || !tipo || !Array.isArray(itens) || itens.length === 0) {
+    if (
+        !nome ||
+        !telefone ||
+        !tipo ||
+        !Array.isArray(itens) ||
+        itens.length === 0
+    ) {
         return res.status(400).json({
             erro: "Preencha os dados obrigatórios do pedido."
         });
@@ -230,7 +224,16 @@ router.post("/", async (req, res) => {
         });
     }
 
-    if (tipo === "entrega" && (!endereco || !endereco.trim())) {
+    if (!pagamentosPermitidos.includes(pagamento)) {
+        return res.status(400).json({
+            erro: "Informe uma forma de pagamento válida."
+        });
+    }
+
+    if (
+        tipo === "entrega" &&
+        (typeof endereco !== "string" || !endereco.trim())
+    ) {
         return res.status(400).json({
             erro: "Informe o endereço para entrega."
         });
@@ -264,18 +267,18 @@ router.post("/", async (req, res) => {
             }
 
             const [sabores] = await conexao.execute(
-                `SELECT id, nome, disponivel
+                `SELECT id, nome, disponivel, ativo
                  FROM sabores
                  WHERE id = ?
                  FOR UPDATE`,
                 [saborId]
             );
 
-            if (sabores.length === 0) {
+            if (sabores.length === 0 || Number(sabores[0].ativo) !== 1) {
                 await conexao.rollback();
 
                 return res.status(404).json({
-                    erro: "Sabor não encontrado."
+                    erro: "Sabor não encontrado ou desativado."
                 });
             }
 
@@ -329,13 +332,15 @@ router.post("/", async (req, res) => {
         const [resultado] = await conexao.execute(
             `INSERT INTO pedidos
             (nome_cliente, telefone, tipo, endereco,
-             taxa_entrega_centavos, total_centavos, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?)`,
+             forma_pagamento, taxa_entrega_centavos,
+             total_centavos, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 nome.trim(),
                 telefone.trim(),
                 tipo,
                 tipo === "entrega" ? endereco.trim() : null,
+                pagamento,
                 taxaEntrega,
                 total,
                 "novo"
@@ -347,7 +352,8 @@ router.post("/", async (req, res) => {
         for (const item of itensValidados) {
             await conexao.execute(
                 `INSERT INTO itens_pedido
-                (pedido_id, sabor_id, tamanho, quantidade, preco_unitario_centavos)
+                (pedido_id, sabor_id, tamanho, quantidade,
+                 preco_unitario_centavos)
                 VALUES (?, ?, ?, ?, ?)`,
                 [
                     pedidoId,
@@ -367,13 +373,12 @@ router.post("/", async (req, res) => {
             subtotalCentavos: subtotal,
             taxaEntregaCentavos: taxaEntrega,
             totalCentavos: total,
+            pagamento,
             status: "novo"
         });
 
     } catch (erro) {
-        if (conexao) {
-            await conexao.rollback();
-        }
+        if (conexao) await conexao.rollback();
 
         console.error("Erro ao cadastrar pedido:", erro.message);
 
@@ -382,9 +387,7 @@ router.post("/", async (req, res) => {
         });
 
     } finally {
-        if (conexao) {
-            conexao.release();
-        }
+        if (conexao) conexao.release();
     }
 });
 

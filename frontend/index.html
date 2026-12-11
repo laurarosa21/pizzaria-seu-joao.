@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -16,7 +15,6 @@
 </head>
 
 <body>
-
     <div class="faixa-xadrez"></div>
 
     <header>
@@ -33,7 +31,6 @@
     </header>
 
     <main>
-
         <section class="destaque">
             <div class="destaque-conteudo">
                 <span class="etiqueta">FEITO COM CARINHO</span>
@@ -49,12 +46,13 @@
                     CONHEÇA NOSSO CARDÁPIO
                 </a>
             </div>
-           <div class="destaque-ilustracao">
-                <img
-                 src="./logo.png"
-                alt="Pizzaria do Seu João"
-                class="logo-redonda">
 
+            <div class="destaque-ilustracao">
+                <img
+                    src="./logo.png"
+                    alt="Pizzaria do Seu João"
+                    class="logo-redonda"
+                >
             </div>
         </section>
 
@@ -66,7 +64,6 @@
             </div>
 
             <div class="acessos-grid">
-
                 <a href="cozinha.html" class="acesso-card cozinha-card">
                     <div class="acesso-icone">♨</div>
 
@@ -90,12 +87,10 @@
 
                     <span class="acesso-seta">→</span>
                 </a>
-
             </div>
         </section>
 
         <section id="cardapio" class="secao-cardapio">
-
             <div class="titulo-secao">
                 <span>NOSSO MENU</span>
                 <h2>Nosso cardápio</h2>
@@ -103,13 +98,10 @@
             </div>
 
             <div id="lista-sabores"></div>
-
         </section>
 
         <section id="carrinho" class="carrinho">
-
             <div class="titulo-secao">
-
                 <h2>Seu carrinho</h2>
                 <p>Confira os itens escolhidos.</p>
             </div>
@@ -120,11 +112,9 @@
                 <span>Total do pedido</span>
                 <span id="valor-total">R$ 0,00</span>
             </p>
-
         </section>
 
         <section id="pedido" class="finalizacao">
-
             <div class="titulo-secao">
                 <span>QUASE PRONTO!</span>
                 <h2>Finalize seu pedido</h2>
@@ -132,7 +122,6 @@
             </div>
 
             <form id="form-pedido">
-
                 <label for="nome">Seu nome:</label>
                 <input
                     type="text"
@@ -173,7 +162,6 @@
                 </label>
 
                 <div id="campo-endereco" class="campo-endereco">
-
                     <label for="endereco">Endereço de entrega:</label>
 
                     <input
@@ -181,36 +169,39 @@
                         id="endereco"
                         placeholder="Rua, número e bairro"
                     >
-
                 </div>
+
+                <label for="pagamento">Forma de pagamento:</label>
+
+                <select id="pagamento" required>
+                    <option value="pix">Pix</option>
+                    <option value="dinheiro">Dinheiro</option>
+                    <option value="cartao">Cartão</option>
+                </select>
 
                 <p id="mensagem-erro" class="erro"></p>
 
                 <button type="submit">
                     ENVIAR PEDIDO PELO WHATSAPP →
                 </button>
-
             </form>
-
         </section>
-
     </main>
 
     <footer>
-
         <div class="footer-conteudo">
             <span>✦</span>
             <h2>Pizzaria do Seu João</h2>
             <p>Uma tradição de sabor feita com carinho.</p>
-            <p class="copyright">© 2026 Pizzaria do Seu João · Todos os direitos reservados.</p>
+            <p class="copyright">
+                © 2026 Pizzaria do Seu João · Todos os direitos reservados.
+            </p>
         </div>
-
     </footer>
 
     <div class="faixa-xadrez"></div>
 
     <script src="config.js"></script>
     <script src="script.js"></script>
-
 </body>
 </html>
