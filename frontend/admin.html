@@ -39,18 +39,25 @@
             <div class="cabecalho-pagina">
                 <div>
                     <h2>Gerenciar pizzaria</h2>
-                    <p>Administre os sabores e os preços.</p>
+                    <p>Administre os sabores, categorias e preços.</p>
                 </div>
 
                 <button id="sair" class="botao-secundario">Sair</button>
             </div>
 
             <section class="painel">
-                <h3>Cadastrar novo sabor</h3>
+                <h3>Cadastrar novo produto</h3>
 
                 <form id="formSabor">
-                    <label for="nomeSabor">Nome do sabor</label>
+                    <label for="nomeSabor">Nome do produto</label>
                     <input type="text" id="nomeSabor" required>
+
+                    <label for="categoriaSabor">Categoria</label>
+                    <select id="categoriaSabor" required>
+                        <option value="tradicional">Tradicional</option>
+                        <option value="especial">Especial</option>
+                        <option value="bebida">Bebida</option>
+                    </select>
 
                     <div class="precos">
                         <div>
@@ -69,7 +76,7 @@
                         </div>
                     </div>
 
-                    <button type="submit">Cadastrar sabor</button>
+                    <button type="submit">Cadastrar produto</button>
                 </form>
 
                 <p id="mensagemCadastro" class="mensagem"></p>
@@ -89,11 +96,26 @@
             </section>
 
             <section class="painel">
-                <h3>Sabores cadastrados</h3>
+                <h3>Sabores e produtos cadastrados</h3>
 
                 <div id="listaSabores">
-                    Carregando sabores...
+                    Carregando produtos...
                 </div>
+            </section>
+
+            <section class="painel relatorio-vendas">
+                <h3>Relatório diário de vendas</h3>
+
+                <p>Consulte a quantidade de pedidos e o total vendido em uma data.</p>
+
+                <label for="data-relatorio">Data do relatório</label>
+                <input type="date" id="data-relatorio" required>
+
+                <button type="button" id="btn-relatorio">
+                    Consultar vendas
+                </button>
+
+                <div id="resultado-relatorio"></div>
             </section>
 
         </section>

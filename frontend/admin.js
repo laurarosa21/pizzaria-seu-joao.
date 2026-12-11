@@ -40,6 +40,15 @@ function formatarPreco(centavos) {
     });
 }
 
+function nomeCategoria(categoria) {
+    const categorias = {
+        tradicional: "Tradicional",
+        especial: "Especial",
+        bebida: "Bebida"
+    };
+
+    return categorias[categoria] || "Tradicional";
+}
 
 // Login administrativo.
 formLogin.addEventListener("submit", async (evento) => {
@@ -61,7 +70,6 @@ formLogin.addEventListener("submit", async (evento) => {
     }
 });
 
-
 // Sair do painel.
 document.getElementById("sair").addEventListener("click", () => {
     tokenAdmin = "";
@@ -72,7 +80,6 @@ document.getElementById("sair").addEventListener("click", () => {
     login.hidden = false;
 });
 
-
 // Consultar e mostrar sabores.
 async function carregarSabores() {
     const sabores = await requisicaoAdmin("/api/admin/sabores");
@@ -80,7 +87,7 @@ async function carregarSabores() {
     listaSabores.innerHTML = "";
 
     if (sabores.length === 0) {
-        listaSabores.textContent = "Nenhum sabor cadastrado.";
+        listaSabores.textContent = "Nenhum produto cadastrado.";
         return;
     }
 
@@ -90,6 +97,9 @@ async function carregarSabores() {
 
         const titulo = document.createElement("h4");
         titulo.textContent = sabor.nome;
+
+        const categoria = document.createElement("p");
+        categoria.textContent = `Categoria: ${nomeCategoria(sabor.categoria)}`;
 
         const status = document.createElement("p");
         status.textContent = sabor.ativo === false
@@ -129,7 +139,7 @@ async function carregarSabores() {
 
             const desativar = document.createElement("button");
             desativar.className = "botao-desativar";
-            desativar.textContent = "Desativar sabor";
+            desativar.textContent = "Desativar produto";
 
             desativar.addEventListener("click", () => {
                 desativarSabor(sabor);
@@ -140,7 +150,7 @@ async function carregarSabores() {
         } else {
             const reativar = document.createElement("button");
             reativar.className = "botao-reativar";
-            reativar.textContent = "Reativar sabor";
+            reativar.textContent = "Reativar produto";
 
             reativar.addEventListener("click", () => {
                 reativarSabor(sabor);
@@ -151,6 +161,7 @@ async function carregarSabores() {
 
         cartao.append(
             titulo,
+            categoria,
             status,
             precoP,
             precoM,
@@ -162,14 +173,14 @@ async function carregarSabores() {
     });
 }
 
-
-// Cadastrar sabor.
+// Cadastrar produto.
 formSabor.addEventListener("submit", async (evento) => {
     evento.preventDefault();
 
     const mensagem = document.getElementById("mensagemCadastro");
 
-    const nome = document.getElementById("nomeSabor").value;
+    const nome = document.getElementById("nomeSabor").value.trim();
+    const categoria = document.getElementById("categoriaSabor").value;
 
     const precos = {
         P: converterParaCentavos(document.getElementById("precoP").value),
@@ -180,10 +191,14 @@ formSabor.addEventListener("submit", async (evento) => {
     try {
         await requisicaoAdmin("/api/admin/sabores", {
             method: "POST",
-            body: JSON.stringify({ nome, precos })
+            body: JSON.stringify({
+                nome,
+                categoria,
+                precos
+            })
         });
 
-        mensagem.textContent = "Sabor cadastrado com sucesso!";
+        mensagem.textContent = "Produto cadastrado com sucesso!";
 
         formSabor.reset();
 
@@ -194,12 +209,25 @@ formSabor.addEventListener("submit", async (evento) => {
     }
 });
 
-
-// Editar sabor e preços.
+// Editar produto, preços e categoria.
 async function editarSabor(sabor) {
-    const nome = prompt("Novo nome do sabor:", sabor.nome);
+    const nome = prompt("Novo nome do produto:", sabor.nome);
 
     if (nome === null) return;
+
+    const categoria = prompt(
+        "Categoria: tradicional, especial ou bebida",
+        sabor.categoria || "tradicional"
+    );
+
+    if (categoria === null) return;
+
+    const categoriaFinal = categoria.trim().toLowerCase();
+
+    if (!["tradicional", "especial", "bebida"].includes(categoriaFinal)) {
+        alert("Categoria inválida. Use tradicional, especial ou bebida.");
+        return;
+    }
 
     const precoP = prompt(
         "Novo preço P em reais:",
@@ -243,11 +271,12 @@ async function editarSabor(sabor) {
             method: "PATCH",
             body: JSON.stringify({
                 nome,
+                categoria: categoriaFinal,
                 precos
             })
         });
 
-        alert("Sabor atualizado com sucesso!");
+        alert("Produto atualizado com sucesso!");
 
         await carregarSabores();
 
@@ -255,7 +284,6 @@ async function editarSabor(sabor) {
         alert(erro.message);
     }
 }
-
 
 // Alterar disponibilidade.
 async function alterarDisponibilidade(sabor) {
@@ -279,11 +307,10 @@ async function alterarDisponibilidade(sabor) {
     }
 }
 
-
-// Desativar sabor sem excluir do banco.
+// Desativar produto sem excluir do banco.
 async function desativarSabor(sabor) {
     const confirmar = confirm(
-        `Deseja realmente desativar o sabor "${sabor.nome}"? Ele deixará de aparecer no cardápio.`
+        `Deseja realmente desativar "${sabor.nome}"? Ele deixará de aparecer no cardápio.`
     );
 
     if (!confirmar) return;
@@ -296,7 +323,7 @@ async function desativarSabor(sabor) {
             }
         );
 
-        alert("Sabor desativado com sucesso!");
+        alert("Produto desativado com sucesso!");
 
         await carregarSabores();
 
@@ -305,11 +332,10 @@ async function desativarSabor(sabor) {
     }
 }
 
-
-// Reativar sabor desativado.
+// Reativar produto.
 async function reativarSabor(sabor) {
     const confirmar = confirm(
-        `Deseja reativar o sabor "${sabor.nome}"?`
+        `Deseja reativar "${sabor.nome}"?`
     );
 
     if (!confirmar) return;
@@ -322,7 +348,7 @@ async function reativarSabor(sabor) {
             }
         );
 
-        alert("Sabor reativado com sucesso!");
+        alert("Produto reativado com sucesso!");
 
         await carregarSabores();
 
@@ -330,7 +356,6 @@ async function reativarSabor(sabor) {
         alert(erro.message);
     }
 }
-
 
 // Alterar taxa de entrega.
 formTaxa.addEventListener("submit", async (evento) => {
@@ -362,3 +387,69 @@ formTaxa.addEventListener("submit", async (evento) => {
         mensagem.textContent = erro.message;
     }
 });
+
+// Definir a data atual no relatório.
+const campoDataRelatorio = document.getElementById("data-relatorio");
+
+const hoje = new Date();
+const ano = hoje.getFullYear();
+const mes = String(hoje.getMonth() + 1).padStart(2, "0");
+const dia = String(hoje.getDate()).padStart(2, "0");
+
+campoDataRelatorio.value = `${ano}-${mes}-${dia}`;
+
+// Consultar relatório diário.
+document.getElementById("btn-relatorio").addEventListener("click", carregarRelatorio);
+
+async function carregarRelatorio() {
+    const data = campoDataRelatorio.value;
+    const resultado = document.getElementById("resultado-relatorio");
+
+    if (!data) {
+        resultado.textContent = "Selecione uma data para consultar.";
+        return;
+    }
+
+    resultado.textContent = "Carregando relatório...";
+
+    try {
+        const relatorio = await requisicaoAdmin(
+            `/api/admin/relatorio?data=${encodeURIComponent(data)}`
+        );
+
+        const total = Number(relatorio.total_vendas_centavos ?? 0);
+
+        const status = (relatorio.por_status || [])
+            .map(item => `
+                <li>
+                    ${item.status}: ${item.quantidade} pedido(s)
+                </li>
+            `)
+            .join("");
+
+        resultado.innerHTML = `
+            <div class="resultado-relatorio">
+                <h4>Vendas de ${relatorio.data}</h4>
+
+                <p>
+                    <strong>Quantidade de pedidos:</strong>
+                    ${relatorio.quantidade_pedidos}
+                </p>
+
+                <p>
+                    <strong>Total vendido:</strong>
+                    ${formatarPreco(total)}
+                </p>
+
+                <h4>Pedidos por status</h4>
+
+                <ul>
+                    ${status || "<li>Nenhum pedido nesta data.</li>"}
+                </ul>
+            </div>
+        `;
+
+    } catch (erro) {
+        resultado.textContent = erro.message;
+    }
+}

@@ -1,3 +1,4 @@
+
 let TAXA_ENTREGA = 0;
 let sabores = [];
 let carrinho = [];
@@ -45,6 +46,7 @@ async function carregarSabores() {
         sabores = dados.map(sabor => ({
             id: Number(sabor.id),
             nome: sabor.nome,
+            categoria: sabor.categoria || "tradicional",
             disponivel:
                 sabor.disponivel === true ||
                 Number(sabor.disponivel) === 1,
@@ -72,8 +74,16 @@ function mostrarCardapio() {
         const card = document.createElement("div");
         card.className = "pizza";
 
+        card.dataset.categoriaCard = "";
+        card.dataset.categoria = sabor.categoria;
+
         card.innerHTML = `
             <h3>${sabor.nome}</h3>
+            <p class="categoria-produto">
+                ${sabor.categoria === "tradicional" ? "Tradicional" :
+                  sabor.categoria === "especial" ? "Especial" : "Bebida"}
+            </p>
+
             <p>${sabor.disponivel ? "Disponível" : "Esgotado"}</p>
 
             <label>Tamanho:</label>
@@ -117,6 +127,35 @@ function mostrarCardapio() {
     if (sabores.length === 0) {
         lista.textContent = "Nenhum sabor cadastrado.";
     }
+
+    aplicarFiltroCategoria();
+}
+
+// Filtro de categorias do cardápio.
+let categoriaSelecionada = "todas";
+
+document.querySelectorAll("[data-filtro-categoria]").forEach(botao => {
+    botao.addEventListener("click", () => {
+        categoriaSelecionada = botao.dataset.filtroCategoria;
+
+        document.querySelectorAll("[data-filtro-categoria]").forEach(item => {
+            item.classList.toggle("ativo", item === botao);
+        });
+
+        aplicarFiltroCategoria();
+    });
+});
+
+function aplicarFiltroCategoria() {
+    document.querySelectorAll("[data-categoria-card]").forEach(card => {
+        const categoria = card.dataset.categoria;
+
+        card.style.display =
+            categoriaSelecionada === "todas" ||
+            categoria === categoriaSelecionada
+                ? ""
+                : "none";
+    });
 }
 
 function adicionarCarrinho(id) {
@@ -240,10 +279,11 @@ document.getElementById("form-pedido").addEventListener("submit", async function
         document.getElementById("telefone").value
     );
 
-    const tipo = document.querySelector(
+    const tipoSelecionado = document.querySelector(
         'input[name="tipo"]:checked'
-    ).value;
+    );
 
+    const tipo = tipoSelecionado.value;
     const endereco = document.getElementById("endereco").value.trim();
     const pagamento = document.getElementById("pagamento").value;
 

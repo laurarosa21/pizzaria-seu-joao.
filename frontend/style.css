@@ -710,3 +710,58 @@ footer {
     letter-spacing: 3px;
     text-align: center;
 }
+
+
+/* Filtros de categorias */
+.filtros-categorias {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin: 25px 0;
+}
+
+.filtros-categorias button {
+    padding: 10px 18px;
+    border: 1px solid #a3b18a;
+    border-radius: 20px;
+    background: transparent;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.filtros-categorias button.ativo,
+.filtros-categorias button:hover {
+    background: #a3b18a;
+    color: white;
+}
+
+.categoria-produto {
+    color: #71805c;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+/* Relatório de vendas */
+.relatorio-vendas {
+    margin: 30px 0;
+}
+
+.relatorio-vendas input,
+.relatorio-vendas button {
+    display: block;
+    width: 100%;
+    margin: 10px 0;
+    padding: 12px;
+}
+
+.resultado-relatorio {
+    margin-top: 20px;
+    padding: 18px;
+    border-radius: 10px;
+    background: #f5f5f0;
+}
+
+.resultado-relatorio ul {
+    padding-left: 22px;
+}
